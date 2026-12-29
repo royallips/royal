@@ -1958,7 +1958,7 @@ function renderRooms() {
     cur = new Date(d.getFullYear(), d.getMonth(), 1); roomDay = d.getDate(); renderAll();
   };
   const dm = $("dayMemo"); if (dm) dm.onchange = e => { const dk = dkey(roomDay); state.memos[dk] = e.target.value; touchDay(dk); save(); };
-  const ob = $("optimizeBtn"); if (ob) ob.onclick = () => optimizeRooms();
+  const ob = $("optimizeBtn"); if (ob) ob.onclick = () => { if (confirm("最適に並べ替えますか？\n（今の並びは元に戻せません）")) optimizeRooms(); };
   const srb = $("soukeiReqBtn"); if (srb) srb.onclick = () => buildSoukeiRequest();
   const vtb = $("viewToggleBtn"); if (vtb) vtb.onclick = () => { roomViewMode = roomViewMode === "timeline" ? "sheet" : "timeline"; renderRooms(); };
   if (roomViewMode === "sheet") setTimeout(fitSheetNames, 80);
