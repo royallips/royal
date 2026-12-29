@@ -83,7 +83,7 @@
   .lf-day:hover{box-shadow:0 4px 14px rgba(232,69,122,.18)}
   .lf-dayhead{background:#e0e0e0;font-weight:800;font-size:18px;padding:10px 13px;display:flex;align-items:center;gap:6px;border-bottom:1.5px solid var(--line)}
   .lf-dayhead small{font-weight:700;color:var(--ink-soft)}
-  .lf-dayhead.sat{background:#dcecff}.lf-dayhead.sun{background:#ffe0e0}
+  .lf-dayhead.sat{background:#dcecff}.lf-dayhead.sun{background:#ffe0e0}.lf-dayhead.holiday{background:#ffc2cf}
   .lf-day.today{border-color:var(--pink);box-shadow:0 0 0 3px var(--pink)}
   .lf-todaymk{display:inline-block;font-size:11px;background:var(--pink);color:#fff;border-radius:6px;padding:1px 6px;font-weight:800;margin-right:2px}
   .lf-day.flash{animation:lfflash 1.2s ease-out}
@@ -2502,7 +2502,7 @@ function renderRoomsList() {
     });
     roomRows += `<div class="lf-row over"><div class="lf-rno" style="background:var(--over);color:#fff">${ovNo === 0 ? '溢' : ''}</div><div class="lf-track" data-ri="OVER" data-day="${d}" data-overrow="${(overRooms || []).length}"></div></div>`;
 
-    const wd = new Date(y, m, d).getDay(), wkcls = wd === 0 ? "sun" : wd === 6 ? "sat" : "";
+    const wd = new Date(y, m, d).getDay(), holName = jpHolidayName(y, m, d), wkcls = holName ? "holiday" : wd === 0 ? "sun" : wd === 6 ? "sat" : "";
     const isToday = d === todayD;
     const todayMk = isToday ? '<span class="lf-todaymk">今日</span>' : "";
     const memo = (state.memos && state.memos[dkey(d)]) ? state.memos[dkey(d)] : "";
@@ -2520,7 +2520,7 @@ function renderRoomsList() {
     const lendHead = `<span class="lf-head-kake lend" onclick="event.stopPropagation()"><span class="lf-kake-label">他店部屋</span>${lendItems}<button class="lf-hi-add lend" onclick="openLend('lend',${d})">＋</button></span>`;
     const borrowHead = `<span class="lf-head-kake borrow" onclick="event.stopPropagation()"><span class="lf-kake-label">掛け持ちor入店</span>${borrowItems}<button class="lf-hi-add borrow" onclick="openLend('borrow',${d})">＋</button></span>`;
     dayBlocks += `<div class="lf-day ${isToday ? 'today' : ''}" data-day="${d}">
-        <div class="lf-dayhead ${wkcls}">${todayMk}${m + 1}/${d}<small>(${WK[wd]})</small>${lendHead}${borrowHead}</div>
+        <div class="lf-dayhead ${wkcls}">${todayMk}${m + 1}/${d}<small>(${WK[wd]})</small>${holName ? `<small style="color:#b3123a">${holName}</small>` : ""}${lendHead}${borrowHead}</div>
         ${evHtml}
         ${lfDnLabel}
         <div class="lf-axis"><span style="border:none"></span>${axisTop}</div>
