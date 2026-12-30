@@ -813,6 +813,7 @@
   <div class="dlg-head"><span id="castDlgTitle">キャスト追加</span><span class="x" id="castX">×</span></div>
   <div class="dlg-body">
     <div class="field"><label>名前（ひらがな）</label><input id="castName" placeholder="例 あおい"></div>
+    <div class="field"><label>入店日 <span style="font-weight:500;color:var(--ink-soft);font-size:11px">（1ヶ月以内は🔰を表示）</span></label><input type="date" id="castJoinDate"></div>
     <div class="field"><label>所属</label>
       <div class="seg" id="castSeg"><button data-g="hiru">昼の部</button><button data-g="yoru">夜の部</button></div></div>
     <div class="field"><label>ランク</label>
@@ -3068,7 +3069,7 @@ function renderManage() {
   function chips(group) {
     const cs = sortedCasts(group);
     return cs.map(c =>
-      `<span class="chip ${group}"><span class="chipname" onclick="openCastDlg('${c.id}')">${c.autoOver ? '<span class="ao-mark">不</span>' : ''}${c.furyo ? '<span class="fr-mark">不</span>' : ''}${c.name}</span></span>`).join("")
+      `<span class="chip ${group}"><span class="chipname" onclick="openCastDlg('${c.id}')">${isNewcomerCast(c) ? '<span title="入店1ヶ月以内">🔰</span>' : ''}${c.autoOver ? '<span class="ao-mark">不</span>' : ''}${c.furyo ? '<span class="fr-mark">不</span>' : ''}${c.name}</span></span>`).join("")
       || '<span class="empty-msg">未登録</span>';
   }
   $("view-manage").innerHTML =
@@ -3207,6 +3208,14 @@ $("delConfirm").onclick = () => {
 $("delCancel").onclick = () => { delTarget = null; delConfirmStage = 0; dlgClose("delDlg"); };
 $("delX").onclick = () => { delTarget = null; delConfirmStage = 0; dlgClose("delDlg"); };
 
+function todayStr() { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; }
+// 入店日から1ヶ月以内なら若葉マーク
+function isNewcomerCast(c) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(c.joinDate || "");
+  if (!m) return false;
+  const limit = new Date(+m[1], +m[2], +m[3]);
+  return new Date() < limit;
+}
 function openCastDlg(cid) {
   editCastId = cid || null;
   if (editCastId) {
@@ -3214,6 +3223,7 @@ function openCastDlg(cid) {
     if (!c) return;
     $("castDlgTitle").textContent = "キャスト編集";
     $("castName").value = c.name; castGroup = c.group; castRank = c.rank || "";
+    $("castJoinDate").value = c.joinDate || "";
     $("castBousui").checked = !!c.bousui;
     $("castMat").checked = !!c.mat;
     $("castInbound").checked = !!c.inbound;
@@ -3228,6 +3238,7 @@ function openCastDlg(cid) {
   } else {
     $("castDlgTitle").textContent = "キャスト追加";
     castGroup = "hiru"; castRank = ""; $("castName").value = ""; $("castAutoOver").checked = false;
+    $("castJoinDate").value = todayStr();
     $("castSoukeiAri").checked = false; $("castSoukeiKakunin").checked = false;
     $("castSoukeiPlace").value = "";
     $("castBousui").checked = false;
@@ -3282,13 +3293,14 @@ $("castSave").onclick = () => {
   const hidePanel = $("castHidePanel").checked;   // 受付画面のパネルに表示しない
   const soukei = $("castSoukeiAri").checked ? "ari" : ($("castSoukeiKakunin").checked ? "kakunin" : "");
   const soukeiPlace = soukei ? val("castSoukeiPlace") : "";
+  const joinDate = val("castJoinDate");
   const now = Date.now();
   if (editCastId) {
     const c = state.casts.find(x => x.id === editCastId);
     if (c && c.name !== n) renameCastImages(c.name, n);
-    if (c) { c.name = n; c.group = castGroup; c.autoOver = ao; c.soukei = soukei; c.soukeiPlace = soukeiPlace; c.furyo = furyo; c.bousui = bousui; c.mat = mat; c.inbound = inbound; c.inbMemo = inbMemo; c.hidePanel = hidePanel; c.rank = castRank; c._updatedAt = now; }
+    if (c) { c.name = n; c.group = castGroup; c.autoOver = ao; c.soukei = soukei; c.soukeiPlace = soukeiPlace; c.furyo = furyo; c.bousui = bousui; c.mat = mat; c.inbound = inbound; c.inbMemo = inbMemo; c.hidePanel = hidePanel; c.rank = castRank; c.joinDate = joinDate; c._updatedAt = now; }
   } else {
-    state.casts.push({ id: id(), name: n, group: castGroup, availDates: "", canAsk: "", canAsk2: "", autoOver: ao, soukei: soukei, soukeiPlace: soukeiPlace, furyo: furyo, bousui: bousui, mat: mat, inbound: inbound, inbMemo: inbMemo, hidePanel: hidePanel, rank: castRank, _updatedAt: now });
+    state.casts.push({ id: id(), name: n, group: castGroup, availDates: "", canAsk: "", canAsk2: "", autoOver: ao, soukei: soukei, soukeiPlace: soukeiPlace, furyo: furyo, bousui: bousui, mat: mat, inbound: inbound, inbMemo: inbMemo, hidePanel: hidePanel, rank: castRank, joinDate: joinDate, _updatedAt: now });
   }
   save(); dlgClose("castDlg"); renderAll();
 };
