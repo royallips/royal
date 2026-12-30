@@ -4449,10 +4449,10 @@ function renderNikkori() {
   v.innerHTML = `<div class="panel">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
       <div class="sec-title" style="margin:0">${cur.getMonth() + 1}月 にっこり（本指名）集計</div>
-      <button class="btn sm" style="margin-left:auto" onclick="printNikkori('hiru')">🖨 昼の表を印刷</button>
-      <button class="btn sm" onclick="printNikkori('yoru')">🖨 夜の表を印刷</button>
+      <button class="btn sm" style="margin-left:auto" onclick="printNikkori('hiru')">🖨 ${(cur.getMonth() + 1) % 12 + 1}月度の表（昼）を印刷</button>
+      <button class="btn sm" onclick="printNikkori('yoru')">🖨 ${(cur.getMonth() + 1) % 12 + 1}月度の表（夜）を印刷</button>
     </div>
-    <div class="hint" style="font-size:11px;line-height:1.5">利用数・今月純・写メ日記・インフルPTを入力すると自動で保存されます。先月の数字は前の月に入力した値です。<br>純◯＝今月平均3以上 または 今月純50以上 ／ 写◯＝写メ日記70以上</div>
+    <div class="hint" style="font-size:11px;line-height:1.5">利用数・今月純・写メ日記・インフルPTを入力すると自動で保存されます。先月の数字は前の月に入力した値です。印刷する表は翌月に塗りつぶす用紙で、この月の成績が「先月」欄に入ります。<br>純◯＝今月平均3以上 または 今月純50以上 ／ 写◯＝写メ日記70以上</div>
     ${section("hiru")}${section("yoru")}
   </div>`;
 }
@@ -4478,63 +4478,72 @@ document.addEventListener("keydown", e => {
   const nx = list[list.indexOf(t) + 1];
   if (nx) nx.focus(); else t.blur();
 });
-// 掲示用の純指名表（今のにっこり表と同じ形）を別ウィンドウで開いて印刷
+// 掲示用の純指名表：翌月に手で塗りつぶしていく用紙。表示中の月の成績を「先月」として載せる。
+// 1人につき 4列×50マス（10マスごとに赤線）。先月の純指名が多い順。A4縦を横に貼り合わせる想定で、
+// 見出しの列は各ランクの1枚目だけに付ける。
+const NK_GRID_ROWS = 50, NK_SUBCOLS = 4, NK_FIRST_PAGE = 6, NK_NEXT_PAGE = 7;
 function printNikkori(g) {
-  const m = cur.getMonth() + 1, label = g === "hiru" ? "昼" : "夜";
-  const has = e => ["use", "jun", "shame", "pt"].some(f => e[f] != null && e[f] !== "");
-  const cs = state.casts.filter(c => c.group === g && has(nkGet(c, ym(cur)))).map(c => ({ c, s: nkStats(c) }));
-  const maxJun = Math.max(1, ...cs.map(x => x.s.jun || 0));
-  const fN = v => v === null ? "" : Number.isInteger(v) ? String(v) : Number(v).toFixed(1);
-  const cols = list => list.map(x => {
-    const h = ((x.s.jun || 0) / maxJun * 92).toFixed(1);   // 一番高い棒の数字が見出しに重ならないよう少し低く
-    return `<div class="col">
-      <div class="bararea"><div class="bar" style="height:${h}%"><span class="val">${fN(x.s.jun)}</span></div></div>
-      <div class="cell two"><b>${fN(x.s.jun)}</b><i>${x.s.junArrow}</i></div>
-      <div class="cell two"><b class="sm">${nkF2(x.s.avg)}</b><i>${x.s.avgArrow}</i></div>
-      <div class="cell">${x.s.use === null ? "" : x.s.use}</div>
-      <div class="cell">${x.s.shame === null ? "" : x.s.shame}</div>
-      <div class="cell">${x.s.pt === null ? "" : x.s.pt}</div>
-      <div class="cell name">${esc(x.c.name)}</div></div>`;
-  }).join("");
-  const sections = NK_RANKS.map(([r, rl]) => {
+  const next = new Date(cur.getFullYear(), cur.getMonth() + 1, 1), nm = next.getMonth() + 1;
+  const label = g === "hiru" ? "昼" : "夜";
+  const cs = state.casts.filter(c => c.group === g).map(c => ({ c, s: nkStats(c) }));
+  const fN = v => v === null ? "" : Number(v).toFixed(1);
+  const grid = () => {
+    let h = "";
+    for (let r = NK_GRID_ROWS; r >= 1; r--) {
+      const red = r % 10 === 0 && r !== NK_GRID_ROWS ? " red" : "";
+      h += `<div class="gr${red}">${"<i></i>".repeat(NK_SUBCOLS)}</div>`;
+    }
+    return `<div class="grid">${h}</div>`;
+  };
+  const castCol = x => `<div class="cc">${grid()}
+    <div class="b two"><span>${fN(x.s.jun)}<em>${x.s.jun === null ? "" : x.s.junArrow}</em></span><span>${nkF2(x.s.avg)}<em>${x.s.avg === null ? "" : x.s.avgArrow}</em></span></div>
+    <div class="b">${x.s.use === null ? "" : x.s.use}</div>
+    <div class="b">${x.s.shame === null ? "" : x.s.shame}</div>
+    <div class="b">${x.s.pt === null ? "" : x.s.pt}</div>
+    <div class="b name">${esc(x.c.name)}</div></div>`;
+  const labelCol = rl => `<div class="lc"><div class="ttl">${nm}月度純指名表${rl}</div><div class="bu">${label}</div>
+    <div class="b two">先月</div><div class="b">利用回数</div><div class="b">写メ日記</div><div class="b sm">インフルエンサー<br>ポイント</div><div class="b name">源氏名</div></div>`;
+  const pages = [];
+  NK_RANKS.forEach(([r, rl]) => {
     const list = cs.filter(x => (x.c.rank || "") === r)
-      .sort((a, b) => (b.s.jun || 0) - (a.s.jun || 0) || a.c.name.localeCompare(b.c.name, "ja"));
-    if (!list.length) return "";
-    return `<div class="sec r-${r || "royal"}" style="flex:${list.length} 1 0"><div class="stitle"><span>${rl}</span></div><div class="cols">${cols(list)}</div></div>`;
-  }).join("");
-  const labels = `<div class="lab"><div class="stitle"></div><div class="bararea"></div><div class="cell two">純指名<small>先月比</small></div><div class="cell two">平均<small>先月比</small></div><div class="cell">利用回数</div><div class="cell">写メ日記</div><div class="cell">インフル<br>PT</div><div class="cell name">源氏名</div></div>`;
-  const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>${m}月度純指名表 ${label}</title>
+      .sort((a, b) => (b.s.jun ?? -1) - (a.s.jun ?? -1) || a.c.name.localeCompare(b.c.name, "ja"));
+    if (!list.length) return;
+    let i = 0, first = true;
+    while (i < list.length) {
+      const n = first ? NK_FIRST_PAGE : NK_NEXT_PAGE;
+      pages.push(`<div class="page">${first ? labelCol(rl) : ""}${list.slice(i, i + n).map(castCol).join("")}</div>`);
+      i += n; first = false;
+    }
+  });
+  const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>${nm}月度純指名表 ${label}</title>
 <style>
-@page{size:A4 landscape;margin:7mm}
+@page{size:A4 portrait;margin:6mm}
 *{box-sizing:border-box}
-body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-h1{font-size:15pt;margin:0 0 2.5mm;display:flex;align-items:center;gap:4mm}
-h1 .bu{display:inline-block;color:#fff;background:${g === "hiru" ? "#d9a21b" : "#3d6fb0"};border-radius:2mm;padding:0 3mm;font-size:13pt}
-.wrap{display:flex;gap:1.5mm;align-items:stretch}
-.lab{flex:0 0 11mm;display:flex;flex-direction:column}
-.sec{min-width:0;border:0.3mm solid #bbb;border-radius:1.5mm;overflow:hidden}
-.stitle{height:6mm;display:flex;align-items:center;padding:0 1mm}
-.stitle span{font-size:9.5pt;font-weight:800;color:#fff;border-radius:1.2mm;padding:0.3mm 2.5mm}
-.r-vip .stitle span{background:#c9a400}.r-premier .stitle span{background:#2f6fd0}.r-royal .stitle span{background:#d0487a}
-.cols{display:flex}
-.col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border-left:0.2mm solid #e2e2e2}
-.col:first-child{border-left:none}
-.bararea{height:100mm;display:flex;align-items:flex-end;justify-content:center;border-bottom:0.3mm solid #888}
-.bar{width:66%;position:relative;border-radius:0.8mm 0.8mm 0 0}
-.r-vip .bar{background:#f2cd3a}.r-premier .bar{background:#6f9fe6}.r-royal .bar{background:#f08bb0}
-.val{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:6.5pt;font-weight:800;white-space:nowrap;padding-bottom:0.3mm}
-.cell{height:6mm;border-bottom:0.2mm solid #e2e2e2;font-size:7pt;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;white-space:nowrap;overflow:hidden}
-.cell.two{height:8.5mm;flex-direction:column}
-.cell b{font-weight:800}.cell b.sm{font-size:6pt}
-.cell i{font-style:normal;font-size:6.5pt;color:#555}
-.lab .cell{font-size:6pt;color:#555;white-space:normal;justify-content:flex-end;text-align:right;padding-right:1mm;border-bottom-color:#e2e2e2}
-.lab .cell.two{align-items:flex-end}
-.lab .cell small{font-size:5pt}
-.cell.name{height:20mm;writing-mode:vertical-rl;text-orientation:upright;font-size:9.5pt;font-weight:800;letter-spacing:0.2mm;border-bottom:none}
-.lab .cell.name{writing-mode:horizontal-tb}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{display:flex;height:285mm;break-after:page;page-break-after:always}
+.page:last-child{break-after:auto;page-break-after:auto}
+.lc{flex:0 0 18mm;display:flex;flex-direction:column;border:0.5mm solid #222;border-right:none}
+.lc .ttl{flex:1 1 0;writing-mode:vertical-rl;text-orientation:upright;font-size:19pt;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:1mm;border-bottom:0.3mm solid #222}
+.lc .bu{height:12mm;display:flex;align-items:center;justify-content:center;font-size:15pt;font-weight:900;border-bottom:0.5mm solid #222}
+.cc{flex:0 0 28mm;display:flex;flex-direction:column;border:0.5mm solid #222;border-right:none}
+.cc:last-child{border-right:0.5mm solid #222}
+.grid{flex:1 1 0;display:flex;flex-direction:column;border-bottom:0.5mm solid #222}
+.gr{flex:1 1 0;display:flex;border-top:0.15mm solid #aaa}
+.gr:first-child{border-top:none}
+.gr.red{border-top:0.4mm solid #d22}
+.gr i{flex:1 1 0;border-left:0.15mm solid #aaa}
+.gr i:first-child{border-left:none}
+.b{height:8mm;border-bottom:0.3mm solid #222;display:flex;align-items:center;justify-content:center;font-size:13pt;font-weight:800;white-space:nowrap}
+.b.two{height:15mm;flex-direction:column;gap:0.5mm}
+.b.two span{font-size:12pt}
+.b em{font-style:normal;font-size:9pt;margin-left:1mm}
+.b.name{height:34mm;border-bottom:none;writing-mode:vertical-rl;text-orientation:upright;font-size:17pt;font-weight:900;letter-spacing:0.5mm;overflow:hidden}
+.lc .b{font-size:9pt}
+.lc .b.two{font-size:12pt}
+.lc .b.sm{font-size:5.5pt;line-height:1.2;text-align:center}
+.lc .b.name{font-size:16pt}
 </style></head><body>
-<h1>${m}月度 純指名表 <span class="bu">${label}</span></h1>
-<div class="wrap">${sections ? labels + sections : "<p>今月の入力がありません</p>"}</div>
+${pages.join("") || "<p>キャストがいません</p>"}
 <script>setTimeout(function(){window.print()},400)<\/script>
 </body></html>`;
   const w = window.open("", "_blank");
