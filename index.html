@@ -4527,8 +4527,9 @@ function printNikkori(g) {
 body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 /* 上下15mmはセロハンテープで貼る余白。ブラウザによって@pageの余白が効かないことがあるので、用紙の余白は0にして紙の中で余白を取る */
 html,body{margin:0;padding:0}
-.page{display:flex;height:296mm;padding:15mm 6mm;overflow:hidden;break-after:page;page-break-after:always}
-.page:last-child{break-after:auto;page-break-after:auto}
+/* 紙の高さぴったりだとプリンタによってはわずかにはみ出して白紙が挟まるので、少し低く（292mm）して、改ページは各紙の前で入れる */
+.page{display:flex;height:292mm;padding:15mm 6mm 11mm;overflow:hidden}
+.page + .page{break-before:page;page-break-before:always}
 .lc{flex:0 0 28mm;display:flex;flex-direction:column;border:0.5mm solid #222;border-right:none}
 .lc .ttl{flex:0 0 ${(gridMm - 12).toFixed(3)}mm;writing-mode:vertical-rl;text-orientation:upright;font-size:30pt;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:1mm;border-bottom:0.3mm solid #222}
 .lc .bu{height:12mm;display:flex;align-items:center;justify-content:center;font-size:22pt;font-weight:900;border-bottom:0.5mm solid #222}
