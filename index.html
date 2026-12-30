@@ -3208,7 +3208,6 @@ $("delConfirm").onclick = () => {
 $("delCancel").onclick = () => { delTarget = null; delConfirmStage = 0; dlgClose("delDlg"); };
 $("delX").onclick = () => { delTarget = null; delConfirmStage = 0; dlgClose("delDlg"); };
 
-function todayStr() { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; }
 // 入店日から1ヶ月以内なら若葉マーク
 function isNewcomerCast(c) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(c.joinDate || "");
@@ -3238,7 +3237,7 @@ function openCastDlg(cid) {
   } else {
     $("castDlgTitle").textContent = "キャスト追加";
     castGroup = "hiru"; castRank = ""; $("castName").value = ""; $("castAutoOver").checked = false;
-    $("castJoinDate").value = todayStr();
+    $("castJoinDate").value = "";
     $("castSoukeiAri").checked = false; $("castSoukeiKakunin").checked = false;
     $("castSoukeiPlace").value = "";
     $("castBousui").checked = false;
