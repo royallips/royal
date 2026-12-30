@@ -4479,9 +4479,9 @@ document.addEventListener("keydown", e => {
   if (nx) nx.focus(); else t.blur();
 });
 // 掲示用の純指名表：翌月に手で塗りつぶしていく用紙。表示中の月の成績を「先月」として載せる。
-// 1人につき 4列×50マス（10マスごとに赤線）。先月の純指名が多い順。A4縦を横に貼り合わせる想定で、
+// 1人につき 4列×25段の正方形の枠（1枠＝1本、真ん中の薄い線で0.5ずつ塗る。5段＝20本ごとに赤線）。先月の純指名が多い順。A4縦を横に貼り合わせる想定で、
 // 見出しの列は各ランクの1枚目だけに付ける。
-const NK_GRID_ROWS = 50, NK_SUBCOLS = 4, NK_FIRST_PAGE = 6, NK_NEXT_PAGE = 7;
+const NK_GRID_ROWS = 25, NK_SUBCOLS = 4, NK_FIRST_PAGE = 6, NK_NEXT_PAGE = 7;
 function printNikkori(g) {
   const next = new Date(cur.getFullYear(), cur.getMonth() + 1, 1), nm = next.getMonth() + 1;
   const label = g === "hiru" ? "昼" : "夜";
@@ -4490,7 +4490,7 @@ function printNikkori(g) {
   const grid = () => {
     let h = "";
     for (let r = NK_GRID_ROWS; r >= 1; r--) {
-      const red = r % 10 === 0 && r !== NK_GRID_ROWS ? " red" : "";
+      const red = r % 5 === 0 && r !== NK_GRID_ROWS ? " red" : "";
       h += `<div class="gr${red}">${"<i></i>".repeat(NK_SUBCOLS)}</div>`;
     }
     return `<div class="grid">${h}</div>`;
@@ -4515,6 +4515,8 @@ function printNikkori(g) {
       i += n; first = false;
     }
   });
+  // 枠を正方形にする：列幅28mm−左罫線0.5mm を4等分した長さを1段の高さにする
+  const cellMm = (28 - 0.5) / NK_SUBCOLS, gridMm = cellMm * NK_GRID_ROWS + 0.5;
   const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>${nm}月度純指名表 ${label}</title>
 <style>
 @page{size:A4 portrait;margin:6mm}
@@ -4523,22 +4525,23 @@ body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans
 .page{display:flex;height:285mm;break-after:page;page-break-after:always}
 .page:last-child{break-after:auto;page-break-after:auto}
 .lc{flex:0 0 28mm;display:flex;flex-direction:column;border:0.5mm solid #222;border-right:none}
-.lc .ttl{flex:1 1 0;writing-mode:vertical-rl;text-orientation:upright;font-size:30pt;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:1mm;border-bottom:0.3mm solid #222}
+.lc .ttl{flex:0 0 ${(gridMm - 12).toFixed(3)}mm;writing-mode:vertical-rl;text-orientation:upright;font-size:30pt;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:1mm;border-bottom:0.3mm solid #222}
 .lc .bu{height:12mm;display:flex;align-items:center;justify-content:center;font-size:22pt;font-weight:900;border-bottom:0.5mm solid #222}
 .cc{flex:0 0 28mm;display:flex;flex-direction:column;border:0.5mm solid #222;border-right:none}
 .cc:last-child{border-right:0.5mm solid #222}
 .cc.c-blue .b{color:#3f63b0}.cc.c-red .b{color:#c8372d}
-.grid{flex:1 1 0;display:flex;flex-direction:column;border-bottom:0.5mm solid #222}
-.gr{flex:1 1 0;display:flex;border-top:0.15mm solid #aaa}
+.grid{flex:0 0 ${gridMm.toFixed(3)}mm;display:flex;flex-direction:column;border-bottom:0.5mm solid #222}
+.gr{flex:1 1 0;display:flex;border-top:0.15mm solid #888}
 .gr:first-child{border-top:none}
 .gr.red{border-top:0.4mm solid #d22}
-.gr i{flex:1 1 0;border-left:0.15mm solid #aaa}
+.gr i{flex:1 1 0;border-left:0.15mm solid #888;position:relative}
+.gr i::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:0.1mm solid #d4d4d4}
 .gr i:first-child{border-left:none}
 .b{height:8mm;border-bottom:0.3mm solid #222;display:flex;align-items:center;justify-content:center;font-size:13pt;font-weight:800;white-space:nowrap}
 .b.two{height:15mm;flex-direction:column;gap:0.5mm}
 .b.two span{font-size:12pt}
 .b em{font-style:normal;font-size:9pt;margin-left:1mm}
-.b.name{height:52mm;border-bottom:none;writing-mode:vertical-rl;text-orientation:upright;font-size:28pt;font-weight:900;letter-spacing:0.3mm;overflow:hidden;line-height:1}
+.b.name{flex:1 1 0;height:auto;border-bottom:none;writing-mode:vertical-rl;text-orientation:upright;font-size:28pt;font-weight:900;letter-spacing:0.3mm;overflow:hidden;line-height:1}
 .lc .b{font-size:13pt}
 .lc .b.two{font-size:17pt}
 .lc .b.sm{font-size:8pt;line-height:1.2;text-align:center}
