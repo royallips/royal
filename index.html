@@ -4500,7 +4500,7 @@ function printNikkori(g) {
     <div class="b">${x.s.use === null ? "" : x.s.use}</div>
     <div class="b">${x.s.shame === null ? "" : x.s.shame}</div>
     <div class="b">${x.s.pt === null ? "" : x.s.pt}</div>
-    <div class="b name">${esc(x.c.name)}</div></div>`;
+    <div class="b name"${[...x.c.name].length >= 6 ? ' style="font-size:19pt"' : [...x.c.name].length === 5 ? ' style="font-size:23pt"' : ""}>${esc(x.c.name)}</div></div>`;
   const labelCol = (r, rl) => `<div class="lc r-${r || "royal"}"><div class="ttl">${nm}月度純指名表${rl}</div><div class="bu">${label}</div>
     <div class="b two">先月</div><div class="b">利用回数</div><div class="b">写メ日記</div><div class="b sm">インフルエンサー<br>ポイント</div><div class="b name">源氏名</div></div>`;
   const pages = [];
@@ -4522,10 +4522,11 @@ function printNikkori(g) {
   const cellMm = (28 - 0.5) / NK_SUBCOLS, gridMm = cellMm * NK_GRID_ROWS + 0.5;
   const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>${nm}月度純指名表 ${label}</title>
 <style>
-@page{size:A4 portrait;margin:6mm}
+@page{size:A4 portrait;margin:18mm 6mm 6mm}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.page{display:flex;height:285mm;break-after:page;page-break-after:always}
+/* 上18mmはセロハンテープで貼る余白 */
+.page{display:flex;height:273mm;break-after:page;page-break-after:always}
 .page:last-child{break-after:auto;page-break-after:auto}
 .lc{flex:0 0 28mm;display:flex;flex-direction:column;border:0.5mm solid #222;border-right:none}
 .lc .ttl{flex:0 0 ${(gridMm - 12).toFixed(3)}mm;writing-mode:vertical-rl;text-orientation:upright;font-size:30pt;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:1mm;border-bottom:0.3mm solid #222}
@@ -4540,8 +4541,8 @@ body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans
 .gr i{flex:1 1 0;border-left:0.15mm solid #888;position:relative}
 .gr i::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:0.1mm solid #d4d4d4}
 .gr i:first-child{border-left:none}
-.b{height:13mm;border-bottom:0.3mm solid #222;display:flex;align-items:center;justify-content:center;font-size:18pt;font-weight:800;white-space:nowrap}
-.b.two{height:22mm;flex-direction:column;gap:1mm}
+.b{height:12mm;border-bottom:0.3mm solid #222;display:flex;align-items:center;justify-content:center;font-size:18pt;font-weight:800;white-space:nowrap}
+.b.two{height:20mm;flex-direction:column;gap:1mm}
 .b.two span{font-size:17pt}
 .b em{font-style:normal;font-size:12pt;margin-left:1mm}
 .b.name{flex:1 1 0;height:auto;border-bottom:none;writing-mode:vertical-rl;text-orientation:upright;font-size:28pt;font-weight:900;letter-spacing:0.3mm;overflow:hidden;line-height:1}
