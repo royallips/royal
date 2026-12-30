@@ -4501,7 +4501,7 @@ function printNikkori(g) {
     <div class="b">${x.s.shame === null ? "" : x.s.shame}</div>
     <div class="b">${x.s.pt === null ? "" : x.s.pt}</div>
     <div class="b name">${esc(x.c.name)}</div></div>`;
-  const labelCol = rl => `<div class="lc"><div class="ttl">${nm}月度純指名表${rl}</div><div class="bu">${label}</div>
+  const labelCol = (r, rl) => `<div class="lc r-${r || "royal"}"><div class="ttl">${nm}月度純指名表${rl}</div><div class="bu">${label}</div>
     <div class="b two">先月</div><div class="b">利用回数</div><div class="b">写メ日記</div><div class="b sm">インフルエンサー<br>ポイント</div><div class="b name">源氏名</div></div>`;
   const pages = [];
   NK_RANKS.forEach(([r, rl]) => {
@@ -4511,7 +4511,7 @@ function printNikkori(g) {
     let i = 0, first = true;
     while (i < list.length) {
       const n = first ? NK_FIRST_PAGE : NK_NEXT_PAGE;
-      pages.push(`<div class="page">${first ? labelCol(rl) : ""}${list.slice(i, i + n).map(castCol).join("")}</div>`);
+      pages.push(`<div class="page">${first ? labelCol(r, rl) : ""}${list.slice(i, i + n).map(castCol).join("")}</div>`);
       i += n; first = false;
     }
   });
@@ -4538,11 +4538,12 @@ body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans
 .b.two{height:15mm;flex-direction:column;gap:0.5mm}
 .b.two span{font-size:12pt}
 .b em{font-style:normal;font-size:9pt;margin-left:1mm}
-.b.name{height:34mm;border-bottom:none;writing-mode:vertical-rl;text-orientation:upright;font-size:17pt;font-weight:900;letter-spacing:0.5mm;overflow:hidden}
+.b.name{height:52mm;border-bottom:none;writing-mode:vertical-rl;text-orientation:upright;font-size:28pt;font-weight:900;letter-spacing:0.3mm;overflow:hidden;line-height:1}
 .lc .b{font-size:9pt}
 .lc .b.two{font-size:12pt}
 .lc .b.sm{font-size:5.5pt;line-height:1.2;text-align:center}
-.lc .b.name{font-size:16pt}
+.lc .b.name{font-size:20pt}
+.lc.r-vip .ttl{background:#f6d9a4}.lc.r-premier .ttl{background:#b3c3df}
 </style></head><body>
 ${pages.join("") || "<p>キャストがいません</p>"}
 <script>setTimeout(function(){window.print()},400)<\/script>
