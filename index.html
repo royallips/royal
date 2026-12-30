@@ -1695,6 +1695,15 @@ function renderStats() {
   statCardList.push(`<div class="card list"><div class="lbl">マット対応一覧</div>
        <div class="cnt">${matCasts.length}<span style="font-size:11px;color:var(--ink-soft)"> / ${state.casts.length}名</span></div>
        <div class="names" style="margin-top:2px">${matHtml}</div></div>`);
+  // その月の新人（入店日が表示中の月のキャスト）：入店日順に日付と名前
+  const newYm = ym(cur);
+  const newCasts = state.casts.filter(c => /^\d{4}-\d{2}-\d{2}$/.test(c.joinDate || "") && c.joinDate.slice(0, 7) === newYm)
+    .sort((a, b) => a.joinDate < b.joinDate ? -1 : a.joinDate > b.joinDate ? 1 : byName(a, b));
+  const newRowsHtml = newCasts.length
+    ? newCasts.map(c => `<div class="stat-row" style="cursor:pointer;padding:6px 2px;font-size:13px;justify-content:flex-start;gap:8px;align-items:center" onclick="openCastDlg('${c.id}')"><b style="font-size:13px;color:var(--ink-soft);min-width:44px">${Number(c.joinDate.slice(5, 7))}/${Number(c.joinDate.slice(8, 10))}</b><span class="names" style="margin:0"><span class="nm ${c.group}">${esc(c.name)}</span></span></div>`).join("")
+    : `<div class="hint">この月の新人はいません。</div>`;
+  statCardList.push(`<div class="card list"><div class="lbl">${cur.getMonth() + 1}月の新人（${newCasts.length}名）</div>
+       <div>${newRowsHtml}</div></div>`);
 
   const manageActive = document.querySelector('.tab[data-tab="manage"]')?.classList.contains("active");
   $("statCards").style.display = manageActive ? "" : "none";
