@@ -699,6 +699,16 @@
     .sheet-memo-row .memo-box { display: block !important; width: 100%; font-size: 8pt; border: 1pt solid #bbb !important; padding: 2pt 4pt; box-sizing: border-box; resize: none; height: 16mm; }
     .sheet-extra { display: none !important; }
   }
+  .nk-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .nk-table{border-collapse:collapse;font-size:13px;white-space:nowrap}
+  .nk-table th{font-size:11px;color:var(--ink-soft);font-weight:800;padding:4px 5px;border-bottom:1.5px solid var(--line);text-align:center;line-height:1.2}
+  .nk-table td{padding:3px 5px;border-bottom:1px solid #f1e6ec;text-align:center}
+  .nk-table td.nk-name{text-align:left;font-weight:800}
+  .nk-table .nk-in{width:58px;padding:5px 4px;font-size:14px;text-align:right;border:1.5px solid var(--line);border-radius:7px}
+  .nk-table .nk-ar{font-weight:800;color:var(--ink-soft)}
+  .nk-table .nk-ok{font-weight:800}
+  .nk-rank{font-size:10px;font-weight:800;border-radius:6px;padding:1px 6px;color:#fff;background:#d0487a}
+  .nk-rank.r-vip{background:#c9a400}.nk-rank.r-premier{background:#2f6fd0}
 </style>
 </head>
 <body>
@@ -713,6 +723,7 @@
       <button class="tab" data-tab="roomslist">リスピラ</button>
       <button class="tab" data-tab="calendar">利用表</button>
       <button class="tab" data-tab="manage">キャスト管理</button>
+      <button class="tab" data-tab="nikkori">にっこり</button>
       <button class="tab" data-tab="settings">設定</button>
     </div>
   </div>
@@ -722,6 +733,7 @@
   <div id="view-roomslist" style="display:none"></div>
   <div id="view-calendar" style="display:none"></div>
   <div id="view-manage" style="display:none"></div>
+  <div id="view-nikkori" style="display:none"></div>
   <div id="view-settings" style="display:none">
     <div class="panel" id="settings-panel">
       <div class="sec-title">☁ クラウド同期</div>
@@ -2645,7 +2657,7 @@ function searchCastInCalendar(name) {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
   const tab = document.querySelector('.tab[data-tab="calendar"]');
   if (tab) tab.classList.add("active");
-  ["rooms", "roomslist", "calendar", "manage"].forEach(v =>
+  ["rooms", "roomslist", "calendar", "manage", "nikkori"].forEach(v =>
     $("view-" + v).style.display = v === "calendar" ? "block" : "none");
   renderCalendar();
   syncStatCards();
@@ -2656,7 +2668,7 @@ function jumpToListDay(d) {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
   const tab = document.querySelector('.tab[data-tab="roomslist"]');
   if (tab) tab.classList.add("active");
-  ["rooms", "roomslist", "calendar", "manage"].forEach(v =>
+  ["rooms", "roomslist", "calendar", "manage", "nikkori"].forEach(v =>
     $("view-" + v).style.display = v === "roomslist" ? "block" : "none");
   renderRoomsList();
   syncStatCards();
@@ -2673,7 +2685,7 @@ function jumpToDay(d) {
   roomDay = d;
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
   document.querySelector('.tab[data-tab="rooms"]').classList.add("active");
-  ["rooms", "roomslist", "calendar", "manage"].forEach(v =>
+  ["rooms", "roomslist", "calendar", "manage", "nikkori"].forEach(v =>
     $("view-" + v).style.display = v === "rooms" ? "block" : "none");
   renderAll(); scrollToTabs();
 }
@@ -3041,7 +3053,7 @@ function jumpToShukuhakuFromManage(cid, day) {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
   const tab = document.querySelector('.tab[data-tab="calendar"]');
   if (tab) tab.classList.add("active");
-  ["rooms", "roomslist", "calendar", "manage"].forEach(v => $("view-" + v).style.display = v === "calendar" ? "block" : "none");
+  ["rooms", "roomslist", "calendar", "manage", "nikkori"].forEach(v => $("view-" + v).style.display = v === "calendar" ? "block" : "none");
   renderCalendar();
   syncStatCards();
   jumpToShukuhakuCell(cid, day);
@@ -4324,7 +4336,7 @@ $("calSelExitBtn").onclick = () => exitCalSelMode();
 document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
   t.classList.add("active");
-  ["rooms", "roomslist", "calendar", "manage", "settings"].forEach(v =>
+  ["rooms", "roomslist", "calendar", "manage", "nikkori", "settings"].forEach(v =>
     $("view-" + v).style.display = v === t.dataset.tab ? "block" : "none");
   renderAll();
   // 設定タブは確実に描画
@@ -4391,6 +4403,146 @@ function exitSSMode() {
 function safeRender(fn, name) {
   try { fn(); } catch(e) { console.error("[render error] " + name + ":", e); }
 }
+/* ===== にっこり（本指名）集計 ======================================
+   月ごとの入力は各キャストの c.nk["YYYY-MM"] = { use, jun, shame, pt } に保存する。
+   （キャスト単位の更新日時で同期されるので、同期用GASコードの変更が要らない） */
+const NK_RANKS = [["vip", "VIP"], ["premier", "プレミア"], ["", "ロイヤル"]];
+function nkPrevYm() { return ym(new Date(cur.getFullYear(), cur.getMonth() - 1, 1)); }
+function nkGet(c, mo) { return (c.nk && c.nk[mo]) || {}; }
+function nkNum(v) { return v === undefined || v === null || v === "" ? null : Number(v); }
+function nkAvg(e) { const u = nkNum(e.use), j = nkNum(e.jun); return u ? (j || 0) / u : null; }
+function nkArrow(a, b) { a = a || 0; b = b || 0; return a > b ? "↑" : a < b ? "↓" : "-"; }
+const nkF1 = v => v === null ? "" : Number(v).toFixed(1);
+const nkF2 = v => v === null ? "" : v.toFixed(2);
+function nkStats(c) {
+  const e = nkGet(c, ym(cur)), p = nkGet(c, nkPrevYm());
+  const avg = nkAvg(e), pAvg = nkAvg(p), jun = nkNum(e.jun), pJun = nkNum(p.jun), shame = nkNum(e.shame);
+  return { e, avg, pAvg, jun, pJun, shame, use: nkNum(e.use), pt: nkNum(e.pt),
+    junArrow: nkArrow(jun, pJun), avgArrow: nkArrow(avg, pAvg),
+    junOk: (avg !== null && avg >= 3) || (jun || 0) >= 50, shaOk: (shame || 0) >= 70 };
+}
+function nkRowCells(c) {
+  const s = nkStats(c);
+  return { pjun: nkF1(s.pJun), ja: s.junArrow, avg: nkF2(s.avg), pavg: nkF2(s.pAvg), aa: s.avgArrow,
+    jo: s.junOk ? "◯" : "✕", so: s.shaOk ? "◯" : "✕" };
+}
+const nkRankLabel = r => r === "vip" ? "VIP" : r === "premier" ? "プレミア" : "ロイヤル";
+function renderNikkori() {
+  const v = $("view-nikkori"); if (!v) return;
+  // 入力中に同期で描き直すと打ちかけの数字が消えるので、入力欄にいる間は描き直さない
+  if (v.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+  const mo = ym(cur);
+  const inp = (c, f, step) => { const val = nkGet(c, mo)[f];
+    return `<input class="nk-in" type="number" inputmode="decimal" min="0" step="${step}" data-cid="${c.id}" data-f="${f}" value="${val == null ? "" : val}">`; };
+  const section = g => {
+    const cs = state.casts.filter(c => c.group === g).sort((a, b) => a.name.localeCompare(b.name, "ja"));
+    const rows = cs.map(c => {
+      const x = nkRowCells(c);
+      return `<tr data-cid="${c.id}"><td class="nk-name">${esc(c.name)}</td><td><span class="nk-rank r-${c.rank || "royal"}">${nkRankLabel(c.rank)}</span></td>
+        <td>${inp(c, "use", 1)}</td><td>${inp(c, "jun", 0.5)}</td><td data-k="pjun">${x.pjun}</td><td data-k="ja" class="nk-ar">${x.ja}</td>
+        <td data-k="avg">${x.avg}</td><td data-k="pavg">${x.pavg}</td><td data-k="aa" class="nk-ar">${x.aa}</td>
+        <td>${inp(c, "shame", 1)}</td><td data-k="jo" class="nk-ok">${x.jo}</td><td data-k="so" class="nk-ok">${x.so}</td><td>${inp(c, "pt", 1)}</td></tr>`;
+    }).join("");
+    return `<div class="sec-title" style="margin-top:12px"><span class="tag ${g}">${g === "hiru" ? "昼の部" : "夜の部"}</span> <span style="font-size:12px;color:var(--ink-soft)">${cs.length}名</span></div>
+      <div class="nk-wrap"><table class="nk-table"><thead><tr><th>名前</th><th>ランク</th><th>利用数</th><th>今月純</th><th>先月純</th><th></th><th>今月平均</th><th>先月平均</th><th></th><th>写メ日記</th><th>純</th><th>写</th><th>インフル<br>PT</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  };
+  v.innerHTML = `<div class="panel">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+      <div class="sec-title" style="margin:0">${cur.getMonth() + 1}月 にっこり（本指名）集計</div>
+      <button class="btn sm" style="margin-left:auto" onclick="printNikkori('hiru')">🖨 昼の表を印刷</button>
+      <button class="btn sm" onclick="printNikkori('yoru')">🖨 夜の表を印刷</button>
+    </div>
+    <div class="hint" style="font-size:11px;line-height:1.5">利用数・今月純・写メ日記・インフルPTを入力すると自動で保存されます。先月の数字は前の月に入力した値です。<br>純◯＝今月平均3以上 または 今月純50以上 ／ 写◯＝写メ日記70以上</div>
+    ${section("hiru")}${section("yoru")}
+  </div>`;
+}
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (!t.classList || !t.classList.contains("nk-in")) return;
+  const c = state.casts.find(x => x.id === t.dataset.cid); if (!c) return;
+  const mo = ym(cur), f = t.dataset.f, raw = t.value.trim();
+  if (!c.nk) c.nk = {};
+  if (!c.nk[mo]) c.nk[mo] = {};
+  if (raw === "" || isNaN(Number(raw))) delete c.nk[mo][f]; else c.nk[mo][f] = Number(raw);
+  c._updatedAt = Date.now();
+  save();
+  const tr = t.closest("tr"), x = nkRowCells(c);
+  Object.keys(x).forEach(k => { const td = tr && tr.querySelector(`[data-k="${k}"]`); if (td) td.textContent = x[k]; });
+});
+// Enterで下の行の同じ欄へ
+document.addEventListener("keydown", e => {
+  const t = e.target;
+  if (e.key !== "Enter" || !t.classList || !t.classList.contains("nk-in")) return;
+  e.preventDefault();
+  const list = [...document.querySelectorAll(`#view-nikkori .nk-in[data-f="${t.dataset.f}"]`)];
+  const nx = list[list.indexOf(t) + 1];
+  if (nx) nx.focus(); else t.blur();
+});
+// 掲示用の純指名表（今のにっこり表と同じ形）を別ウィンドウで開いて印刷
+function printNikkori(g) {
+  const m = cur.getMonth() + 1, label = g === "hiru" ? "昼" : "夜";
+  const has = e => ["use", "jun", "shame", "pt"].some(f => e[f] != null && e[f] !== "");
+  const cs = state.casts.filter(c => c.group === g && has(nkGet(c, ym(cur)))).map(c => ({ c, s: nkStats(c) }));
+  const maxJun = Math.max(1, ...cs.map(x => x.s.jun || 0));
+  const fN = v => v === null ? "" : Number.isInteger(v) ? String(v) : Number(v).toFixed(1);
+  const cols = list => list.map(x => {
+    const h = ((x.s.jun || 0) / maxJun * 92).toFixed(1);   // 一番高い棒の数字が見出しに重ならないよう少し低く
+    return `<div class="col">
+      <div class="bararea"><div class="bar" style="height:${h}%"><span class="val">${fN(x.s.jun)}</span></div></div>
+      <div class="cell two"><b>${fN(x.s.jun)}</b><i>${x.s.junArrow}</i></div>
+      <div class="cell two"><b class="sm">${nkF2(x.s.avg)}</b><i>${x.s.avgArrow}</i></div>
+      <div class="cell">${x.s.use === null ? "" : x.s.use}</div>
+      <div class="cell">${x.s.shame === null ? "" : x.s.shame}</div>
+      <div class="cell">${x.s.pt === null ? "" : x.s.pt}</div>
+      <div class="cell name">${esc(x.c.name)}</div></div>`;
+  }).join("");
+  const sections = NK_RANKS.map(([r, rl]) => {
+    const list = cs.filter(x => (x.c.rank || "") === r)
+      .sort((a, b) => (b.s.jun || 0) - (a.s.jun || 0) || a.c.name.localeCompare(b.c.name, "ja"));
+    if (!list.length) return "";
+    return `<div class="sec r-${r || "royal"}" style="flex:${list.length} 1 0"><div class="stitle"><span>${rl}</span></div><div class="cols">${cols(list)}</div></div>`;
+  }).join("");
+  const labels = `<div class="lab"><div class="stitle"></div><div class="bararea"></div><div class="cell two">純指名<small>先月比</small></div><div class="cell two">平均<small>先月比</small></div><div class="cell">利用回数</div><div class="cell">写メ日記</div><div class="cell">インフル<br>PT</div><div class="cell name">源氏名</div></div>`;
+  const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>${m}月度純指名表 ${label}</title>
+<style>
+@page{size:A4 landscape;margin:7mm}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1{font-size:15pt;margin:0 0 2.5mm;display:flex;align-items:center;gap:4mm}
+h1 .bu{display:inline-block;color:#fff;background:${g === "hiru" ? "#d9a21b" : "#3d6fb0"};border-radius:2mm;padding:0 3mm;font-size:13pt}
+.wrap{display:flex;gap:1.5mm;align-items:stretch}
+.lab{flex:0 0 11mm;display:flex;flex-direction:column}
+.sec{min-width:0;border:0.3mm solid #bbb;border-radius:1.5mm;overflow:hidden}
+.stitle{height:6mm;display:flex;align-items:center;padding:0 1mm}
+.stitle span{font-size:9.5pt;font-weight:800;color:#fff;border-radius:1.2mm;padding:0.3mm 2.5mm}
+.r-vip .stitle span{background:#c9a400}.r-premier .stitle span{background:#2f6fd0}.r-royal .stitle span{background:#d0487a}
+.cols{display:flex}
+.col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border-left:0.2mm solid #e2e2e2}
+.col:first-child{border-left:none}
+.bararea{height:100mm;display:flex;align-items:flex-end;justify-content:center;border-bottom:0.3mm solid #888}
+.bar{width:66%;position:relative;border-radius:0.8mm 0.8mm 0 0}
+.r-vip .bar{background:#f2cd3a}.r-premier .bar{background:#6f9fe6}.r-royal .bar{background:#f08bb0}
+.val{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:6.5pt;font-weight:800;white-space:nowrap;padding-bottom:0.3mm}
+.cell{height:6mm;border-bottom:0.2mm solid #e2e2e2;font-size:7pt;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;white-space:nowrap;overflow:hidden}
+.cell.two{height:8.5mm;flex-direction:column}
+.cell b{font-weight:800}.cell b.sm{font-size:6pt}
+.cell i{font-style:normal;font-size:6.5pt;color:#555}
+.lab .cell{font-size:6pt;color:#555;white-space:normal;justify-content:flex-end;text-align:right;padding-right:1mm;border-bottom-color:#e2e2e2}
+.lab .cell.two{align-items:flex-end}
+.lab .cell small{font-size:5pt}
+.cell.name{height:20mm;writing-mode:vertical-rl;text-orientation:upright;font-size:9.5pt;font-weight:800;letter-spacing:0.2mm;border-bottom:none}
+.lab .cell.name{writing-mode:horizontal-tb}
+</style></head><body>
+<h1>${m}月度 純指名表 <span class="bu">${label}</span></h1>
+<div class="wrap">${sections ? labels + sections : "<p>今月の入力がありません</p>"}</div>
+<script>setTimeout(function(){window.print()},400)<\/script>
+</body></html>`;
+  const w = window.open("", "_blank");
+  if (!w) { alert("印刷画面を開けませんでした。ポップアップを許可してください。"); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+window.printNikkori = printNikkori;
+
 function renderAll() {
   $("monthLabel").innerHTML = `<span class="ml-year">${cur.getFullYear()}年</span><span class="ml-month">${cur.getMonth() + 1}</span><span class="ml-suffix">月</span>`;
   safeRender(renderStats, "Stats");
@@ -4398,6 +4550,7 @@ function renderAll() {
   safeRender(renderRoomsList, "RoomsList");
   safeRender(renderCalendar, "Calendar");
   safeRender(renderManage, "Manage");
+  safeRender(renderNikkori, "Nikkori");
   safeRender(renderSettings, "Settings");
 }
 // 月間利用表のセル編集後：表だけ差し替えてスクロール位置を保持
@@ -4407,6 +4560,7 @@ function renderAfterEdit() {
     safeRender(renderRooms, "Rooms");
     safeRender(renderRoomsList, "RoomsList");
     safeRender(renderManage, "Manage");
+    safeRender(renderNikkori, "Nikkori");
     safeRender(renderSettings, "Settings");
     refreshCalendar();
   });
