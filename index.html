@@ -4452,7 +4452,7 @@ function renderNikkori() {
       <button class="btn sm" style="margin-left:auto" onclick="printNikkori('hiru')">🖨 ${(cur.getMonth() + 1) % 12 + 1}月度の表（昼）を印刷</button>
       <button class="btn sm" onclick="printNikkori('yoru')">🖨 ${(cur.getMonth() + 1) % 12 + 1}月度の表（夜）を印刷</button>
     </div>
-    <div class="hint" style="font-size:11px;line-height:1.5">利用数・今月純・写メ日記・インフルPTを入力すると自動で保存されます。先月の数字は前の月に入力した値です。印刷する表は翌月に塗りつぶす用紙で、この月の成績が「先月」欄に入ります。<br>純◯＝今月平均3以上 または 今月純50以上 ／ 写◯＝写メ日記70以上</div>
+    <div class="hint" style="font-size:11px;line-height:1.5">利用数・今月純・写メ日記・インフルPTを入力すると自動で保存されます。先月の数字は前の月に入力した値です。印刷する表は翌月に塗りつぶす用紙で、この月の成績が「先月」欄に入ります（今月平均2.0以上は青、4.0以上は赤で印刷）。<br>純◯＝今月平均3以上 または 今月純50以上 ／ 写◯＝写メ日記70以上</div>
     ${section("hiru")}${section("yoru")}
   </div>`;
 }
@@ -4495,7 +4495,7 @@ function printNikkori(g) {
     }
     return `<div class="grid">${h}</div>`;
   };
-  const castCol = x => `<div class="cc">${grid()}
+  const castCol = x => `<div class="cc${x.s.avg !== null && x.s.avg >= 4 ? " c-red" : x.s.avg !== null && x.s.avg >= 2 ? " c-blue" : ""}">${grid()}
     <div class="b two"><span>${fN(x.s.jun)}<em>${x.s.jun === null ? "" : x.s.junArrow}</em></span><span>${nkF2(x.s.avg)}<em>${x.s.avg === null ? "" : x.s.avgArrow}</em></span></div>
     <div class="b">${x.s.use === null ? "" : x.s.use}</div>
     <div class="b">${x.s.shame === null ? "" : x.s.shame}</div>
@@ -4527,6 +4527,7 @@ body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans
 .lc .bu{height:12mm;display:flex;align-items:center;justify-content:center;font-size:15pt;font-weight:900;border-bottom:0.5mm solid #222}
 .cc{flex:0 0 28mm;display:flex;flex-direction:column;border:0.5mm solid #222;border-right:none}
 .cc:last-child{border-right:0.5mm solid #222}
+.cc.c-blue .b{color:#3f63b0}.cc.c-red .b{color:#c8372d}
 .grid{flex:1 1 0;display:flex;flex-direction:column;border-bottom:0.5mm solid #222}
 .gr{flex:1 1 0;display:flex;border-top:0.15mm solid #aaa}
 .gr:first-child{border-top:none}
