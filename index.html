@@ -4515,6 +4515,9 @@ function printNikkori(g) {
       i += n; first = false;
     }
   });
+  // 新人を後から書き足す用に、空白の枠だけの紙を最後に必ず1枚付ける
+  const blankCol = `<div class="cc">${grid()}<div class="b two"></div><div class="b"></div><div class="b"></div><div class="b"></div><div class="b name"></div></div>`;
+  pages.push(`<div class="page">${blankCol.repeat(NK_NEXT_PAGE)}</div>`);
   // 枠を正方形にする：列幅28mm−左罫線0.5mm を4等分した長さを1段の高さにする
   const cellMm = (28 - 0.5) / NK_SUBCOLS, gridMm = cellMm * NK_GRID_ROWS + 0.5;
   const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>${nm}月度純指名表 ${label}</title>
@@ -4548,7 +4551,7 @@ body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans
 .lc .b.name{font-size:32pt}
 .lc.r-vip .ttl{background:#f6d9a4}.lc.r-premier .ttl{background:#b3c3df}
 </style></head><body>
-${pages.join("") || "<p>キャストがいません</p>"}
+${pages.join("")}
 <script>setTimeout(function(){window.print()},400)<\/script>
 </body></html>`;
   const w = window.open("", "_blank");
